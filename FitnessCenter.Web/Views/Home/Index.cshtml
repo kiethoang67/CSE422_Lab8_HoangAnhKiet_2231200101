@@ -1,8 +1,92 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model FitnessCenter.Web.Models.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Fitness Center Dashboard</h2>
+        <p class="text-muted mb-0">CSE 422 Lab 8 &mdash; Reusable Domain, Patterns, Caching &amp; Business Rules</p>
+    </div>
+    <span class="badge bg-secondary">Logger Singleton ID: @Model.LoggerInstanceId.ToString()[..8]</span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Total Members</div>
+                <div class="display-6 fw-bold text-primary">@Model.TotalMembers</div>
+                <a asp-controller="Members" asp-action="Index" class="btn btn-sm btn-outline-primary mt-2">Manage Members</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Scheduled Classes</div>
+                <div class="display-6 fw-bold text-success">@Model.TotalClasses</div>
+                <a asp-controller="Classes" asp-action="Index" class="btn btn-sm btn-outline-success mt-2">Manage Classes</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Active Bookings</div>
+                <div class="display-6 fw-bold text-info">@Model.ActiveBookings</div>
+                <a asp-controller="Bookings" asp-action="Index" class="btn btn-sm btn-outline-info mt-2">Book / Cancel Class</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold">Observer Notifications (Email / SMS / Push)</div>
+            <div class="card-body">
+                @if (!Model.RecentNotifications.Any())
+                {
+                    <p class="text-muted mb-0">No notifications yet. Cancel or update a booked class to trigger Observer alerts.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var n in Model.RecentNotifications)
+                        {
+                            <div class="list-group-item px-0">
+                                <div class="d-flex justify-content-between">
+                                    <span class="badge bg-dark">@n.Channel</span>
+                                    <small class="text-muted">@n.SentAtUtc.ToString("HH:mm:ss") UTC</small>
+                                </div>
+                                <div class="fw-semibold mt-1">@n.RecipientName (@n.Destination)</div>
+                                <div class="small text-muted">@n.Subject &mdash; @n.Message</div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold">Singleton Logger Activity</div>
+            <div class="card-body">
+                @if (!Model.RecentLogs.Any())
+                {
+                    <p class="text-muted mb-0">No activity logged yet.</p>
+                }
+                else
+                {
+                    <ul class="list-unstyled small font-monospace mb-0">
+                        @foreach (var log in Model.RecentLogs)
+                        {
+                            <li class="py-1 border-bottom">@log</li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
 </div>

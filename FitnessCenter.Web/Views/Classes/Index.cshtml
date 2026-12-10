@@ -1,0 +1,94 @@
+@model FitnessCenter.Web.Models.ClassListViewModel
+@{
+    ViewData["Title"] = "Fitness Classes";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Fitness Classes</h2>
+    <a asp-action="Create" class="btn btn-primary">+ Add Class</a>
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 mb-4">
+    <div class="col-md-4">
+        <select name="trainerId" class="form-select">
+            <option value="">-- All Trainers --</option>
+            @foreach (var t in Model.Trainers)
+            {
+                <option value="@t.Id" selected="@(Model.TrainerId == t.Id)">@t.FullName (@t.Specialty)</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <input type="date" name="date" value="@(Model.Date?.ToString("yyyy-MM-dd"))" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-secondary">Filter</button>
+        <a asp-action="Index" class="btn btn-outline-light text-dark border">Reset</a>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Title</th>
+                    <th>Trainer</th>
+                    <th>Schedule</th>
+                    <th>Capacity</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Classes.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No classes match the selected filter.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var c in Model.Classes)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@c.Title</td>
+                            <td>@c.TrainerName</td>
+                            <td>@c.Schedule.StartTime.ToString("yyyy-MM-dd HH:mm") &ndash; @c.Schedule.EndTime.ToString("HH:mm")</td>
+                            <td>@c.BookedMemberIds.Count / @c.Capacity</td>
+                            <td>
+                                @if (c.IsCancelled)
+                                {
+                                    <span class="badge bg-danger" title="@c.CancellationReason">Cancelled</span>
+                                }
+                                else if (c.IsFull)
+                                {
+                                    <span class="badge bg-warning text-dark">Full</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">Open (@c.AvailableSpots left)</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (!c.IsCancelled)
+                                {
+                                    <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                    <form asp-action="Cancel" asp-route-id="@c.Id" method="post" class="d-inline" onsubmit="return confirm('Cancel this class and notify all booked members?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="reason" value="Cancelled by staff" />
+                                        <button type="submit" class="btn btn-sm btn-outline-warning">Cancel Class</button>
+                                    </form>
+                                }
+                                <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this class?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

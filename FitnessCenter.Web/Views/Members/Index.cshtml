@@ -1,0 +1,83 @@
+@model FitnessCenter.Web.Models.MemberListViewModel
+@{
+    ViewData["Title"] = "Members";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Members</h2>
+    <a asp-action="Create" class="btn btn-primary">+ Add Member</a>
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 mb-4">
+    <div class="col-md-6">
+        <input type="text" name="search" value="@Model.SearchQuery" class="form-control" placeholder="Search by member name or code (e.g., MEM001)..." />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-secondary">Search</button>
+        <a asp-action="Index" class="btn btn-outline-light text-dark border">Reset</a>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Code</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Plan</th>
+                    <th>Valid Until</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Members.Any())
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">No members found.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var m in Model.Members)
+                    {
+                        var isActive = m.IsMembershipActive(DateTime.UtcNow.Date);
+                        <tr>
+                            <td><span class="badge bg-secondary">@m.MemberCode</span></td>
+                            <td class="fw-semibold">@m.FullName</td>
+                            <td>@m.Email</td>
+                            <td>@m.PhoneNumber</td>
+                            <td>
+                                @(m.ActivePlan?.Name ?? "None")
+                                @if (m.ActivePlan?.MaxClassesPerMonth is int limit)
+                                {
+                                    <small class="text-muted">(@limit/mo)</small>
+                                }
+                                else if (m.ActivePlan is not null)
+                                {
+                                    <small class="text-muted">(Unlimited)</small>
+                                }
+                            </td>
+                            <td>@(m.MembershipEndDate?.ToString("yyyy-MM-dd") ?? "-")</td>
+                            <td>
+                                <span class="badge @(isActive ? "bg-success" : "bg-danger")">
+                                    @(isActive ? "Active" : "Expired")
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Edit" asp-route-id="@m.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                <form asp-action="Delete" asp-route-id="@m.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this member?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

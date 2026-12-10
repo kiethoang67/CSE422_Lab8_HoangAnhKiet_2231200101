@@ -1,0 +1,104 @@
+@model FitnessCenter.Web.Models.BookingIndexViewModel
+@using FitnessCenter.Domain.Entities
+@{
+    ViewData["Title"] = "Bookings";
+}
+
+<h2 class="mb-3">Class Bookings</h2>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold">Book a Fitness Class</div>
+    <div class="card-body">
+        <form asp-action="Book" method="post" class="row g-3 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-5">
+                <label class="form-label">Member</label>
+                <select name="selectedMemberId" class="form-select" required>
+                    <option value="">-- Select Member --</option>
+                    @foreach (var m in Model.Members)
+                    {
+                        <option value="@m.Id">[@m.MemberCode] @m.FullName (@(m.ActivePlan?.Name ?? "No Plan"))</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label">Fitness Class</label>
+                <select name="selectedClassId" class="form-select" required>
+                    <option value="">-- Select Class --</option>
+                    @foreach (var c in Model.Classes)
+                    {
+                        <option value="@c.Id">@c.Title (@c.Schedule.StartTime.ToString("yyyy-MM-dd HH:mm")) &ndash; @c.AvailableSpots spots left</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Book Class</button>
+            </div>
+        </form>
+        <div class="form-text mt-2">
+            All rules (active membership, capacity, monthly plan limit, and non-overlapping schedule) are enforced in <code>BookingService</code>.
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-semibold">Booking History</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Member</th>
+                    <th>Class</th>
+                    <th>Class Time</th>
+                    <th>Status</th>
+                    <th>Counts Toward Plan Limit</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Bookings.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No bookings yet.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var b in Model.Bookings)
+                    {
+                        <tr>
+                            <td><span class="badge bg-secondary">@b.MemberCode</span> @b.MemberName</td>
+                            <td class="fw-semibold">@b.ClassTitle</td>
+                            <td>@b.ClassStart.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                @if (b.Status == BookingStatus.Confirmed)
+                                {
+                                    <span class="badge bg-success">Confirmed</span>
+                                }
+                                else if (b.Status == BookingStatus.CancelledByClass)
+                                {
+                                    <span class="badge bg-warning text-dark">Cancelled (Class)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Cancelled (Member)</span>
+                                }
+                            </td>
+                            <td>@(b.CountsTowardLimit ? "Yes" : "No (Exempt)")</td>
+                            <td class="text-end">
+                                @if (b.Status == BookingStatus.Confirmed)
+                                {
+                                    <form asp-action="Cancel" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="bookingId" value="@b.BookingId" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Cancel Booking</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

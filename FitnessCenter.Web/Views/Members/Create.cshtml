@@ -1,0 +1,57 @@
+@model FitnessCenter.Web.Models.MemberFormViewModel
+@using FitnessCenter.Domain.Legacy
+@{
+    ViewData["Title"] = "Add Member";
+}
+
+<h2>Add New Member</h2>
+<div class="card border-0 shadow-sm mt-3">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="MemberCode" class="form-label"></label>
+                    <input asp-for="MemberCode" class="form-control" placeholder="e.g., MEM004" />
+                    <span asp-validation-for="MemberCode" class="text-danger small"></span>
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="FullName" class="form-label"></label>
+                    <input asp-for="FullName" class="form-control" />
+                    <span asp-validation-for="FullName" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="PhoneNumber" class="form-label"></label>
+                    <input asp-for="PhoneNumber" class="form-control" />
+                    <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Tier" class="form-label"></label>
+                    <select asp-for="Tier" asp-items="Html.GetEnumSelectList<MembershipTier>()" class="form-select"></select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="DurationMonths" class="form-label"></label>
+                    <input asp-for="DurationMonths" type="number" class="form-control" min="1" max="36" />
+                    <span asp-validation-for="DurationMonths" class="text-danger small"></span>
+                    <div class="form-text">Discounts: 5% (3-5m), 10% (6-11m), 15% (12m+).</div>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary">Create Member</button>
+                <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
