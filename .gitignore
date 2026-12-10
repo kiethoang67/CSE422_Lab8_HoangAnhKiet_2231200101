@@ -1,0 +1,20 @@
+## .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+TestResults/
+*.trx
+*.coverage
+
+## OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+## Logs & Artifacts
+*.log
+publish/
