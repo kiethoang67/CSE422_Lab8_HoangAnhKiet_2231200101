@@ -243,7 +243,7 @@ def build_docx(uml_path, ms_path, out_path):
     meta.alignment = WD_ALIGN_PARAGRAPH.CENTER
     meta.add_run("Course Name: Coding Practice   |   Course Code: CSE 422\n").bold = True
     meta.add_run("LAB 8: FITNESS CENTER MANAGEMENT SYSTEM\n").bold = True
-    meta.add_run("Student Full Name: Koang Anh Kiet   |   Student ID: 2231200101\n")
+    meta.add_run("Student Full Name: Hoang Anh Kiet   |   Student ID: 2231200101\n")
     doc.add_paragraph()
 
     # PART 1
@@ -379,11 +379,27 @@ def build_docx(uml_path, ms_path, out_path):
     doc.save(out_path)
 
 
+def export_pdf_via_word(docx_path, pdf_path):
+    import win32com.client
+    abs_docx = os.path.abspath(docx_path)
+    abs_pdf = os.path.abspath(pdf_path)
+    word = win32com.client.Dispatch("Word.Application")
+    word.Visible = False
+    try:
+        doc = word.Documents.Open(abs_docx)
+        doc.SaveAs(abs_pdf, FileFormat=17)  # 17 = wdFormatPDF
+        doc.Close(False)
+    finally:
+        word.Quit()
+
+
 if __name__ == "__main__":
     uml = "docs/uml_class_diagram.png"
     ms = "docs/microservices_deployment_diagram.png"
-    out = "docs/Lab8_Report_KoangAnhKiet_2231200101.docx"
+    out = "docs/Lab8_Report_HoangAnhKiet_2231200101.docx"
+    pdf_out = "docs/Lab8_Report_HoangAnhKiet_2231200101.pdf"
     generate_uml_diagram(uml)
     generate_microservices_diagram(ms)
     build_docx(uml, ms, out)
-    print(f"Generated {out}")
+    export_pdf_via_word(out, pdf_out)
+    print(f"Generated {out} and {pdf_out}")

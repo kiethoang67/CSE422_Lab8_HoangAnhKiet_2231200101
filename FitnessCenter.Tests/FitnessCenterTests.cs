@@ -149,4 +149,55 @@ public class FitnessCenterTests
         Assert.Equal(0, bookingService.GetMonthlyCountedBookings(member.Id, day.Year, day.Month));
         Assert.Equal(3, notificationStore.GetRecentNotifications().Count); // Email + SMS + Push
     }
+
+    [Fact]
+    public void Part5_BookingService_EnforcesCapacityInactiveMembershipAndPlanLimit()
+    {
+        var services = new ServiceCollection();
+        services.AddFitnessCenterApplication();
+        using var provider = services.BuildServiceProvider();
+
+        var memberService = provider.GetRequiredService<IMemberService>();
+        var classService = provider.GetRequiredService<IFitnessClassService>();
+        var bookingService = provider.GetRequiredService<IBookingService>();
+        var trainerRepo = provider.GetRequiredService<IRepository<Trainer>>();
+
+        var trainer = new Trainer(Guid.NewGuid(), "Coach Linh", "linh@eiu.vn", "0908887777", "Pilates");
+        trainerRepo.Add(trainer);
+
+        var basicMember = memberService.Create("MEM201", "Alice Nguyen", "alice@eiu.vn", "0912345678", MembershipTier.Basic, 1).Data!;
+        var otherMember = memberService.Create("MEM202", "Bob Tran", "bob@eiu.vn", "0912345679", MembershipTier.Vip, 1).Data!;
+
+        var day = DateTime.UtcNow.Date.AddDays(2);
+
+        // Rule: Class full
+        var fullClass = classService.Create("Small Pilates", trainer.Id, day.AddHours(9), day.AddHours(10), 1).Data!;
+        Assert.True(bookingService.BookClass(otherMember.Id, fullClass.Id).Success);
+        var fullAttempt = bookingService.BookClass(basicMember.Id, fullClass.Id);
+        Assert.False(fullAttempt.Success);
+        Assert.Contains("full", fullAttempt.Message, StringComparison.OrdinalIgnoreCase);
+
+        // Rule: Inactive membership (class date beyond 1-month Basic plan end date)
+        var farClass = classService.Create("Future Class", trainer.Id, day.AddMonths(3), day.AddMonths(3).AddHours(1), 5).Data!;
+        var inactiveAttempt = bookingService.BookClass(basicMember.Id, farClass.Id);
+        Assert.False(inactiveAttempt.Success);
+        Assert.Contains("active membership", inactiveAttempt.Message, StringComparison.OrdinalIgnoreCase);
+
+        // Rule: Basic plan limit (max 8 classes/month)
+        for (int i = 0; i < 8; i++)
+        {
+            var slotStart = day.AddDays(i % 5).AddHours(11 + (i / 5) * 2);
+            var cls = classService.Create($"Basic Slot {i + 1}", trainer.Id, slotStart, slotStart.AddHours(1), 10).Data!;
+            Assert.True(bookingService.BookClass(basicMember.Id, cls.Id).Success);
+        }
+        var ninthClass = classService.Create("Ninth Class", trainer.Id, day.AddDays(6).AddHours(10), day.AddDays(6).AddHours(11), 10).Data!;
+        var limitAttempt = bookingService.BookClass(basicMember.Id, ninthClass.Id);
+        Assert.False(limitAttempt.Success);
+        Assert.Contains("Plan limit reached", limitAttempt.Message, StringComparison.OrdinalIgnoreCase);
+
+        // Search & Filter checks
+        Assert.Single(memberService.Search("MEM201"));
+        Assert.Single(memberService.Search("Bob"));
+        Assert.NotEmpty(classService.Filter(trainer.Id, day));
+    }
 }
